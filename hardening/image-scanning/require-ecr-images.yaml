@@ -1,0 +1,31 @@
+apiVersion: policies.kyverno.io/v1alpha1
+kind: ValidatingPolicy
+metadata:
+  name: require-ecr-images
+  annotations:
+    policies.kyverno.io/title: Require Images from Scanned ECR
+    policies.kyverno.io/description: >-
+      Blocks pods whose images come from untrusted public registries,
+      requiring them to originate from the organisation's own ECR registry
+      (scanned by Amazon Inspector). Prevents the unscanned public-image
+      deployment path (misconfiguration #5, MITRE T1525).
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchConditions:
+    - name: only-vulnerable-namespace
+      expression: "object.metadata.namespace == 'vulnerable'"
+  validations:
+    - expression: >-
+        object.spec.containers.all(c,
+          c.image.startsWith('<AWS_ACCOUNT_ID>.dkr.ecr.eu-west-1.amazonaws.com/'))
+      message: >-
+        Image must come from the scanned ECR registry
+        (<AWS_ACCOUNT_ID>.dkr.ecr.eu-west-1.amazonaws.com/). Unscanned
+        public-registry images are not permitted.
