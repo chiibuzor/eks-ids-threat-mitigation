@@ -1,0 +1,14 @@
+# Minimal diagnostic rule: fire on ANY pod create the plugin sees, and dump
+# the exact /stage value + whether kcreate/pod/kevt each individually match.
+# This isolates which macro breaks on the k8saudit-eks event shape.
+- rule: PROBE Pod Create Raw
+  desc: diagnostic - fire on any pod create regardless of stage gating
+  condition: ka.verb=create and ka.target.resource=pods
+  output: >
+    PROBE pod=%ka.resp.name ns=%ka.target.namespace
+    raw_stage=%jevt.value[/stage]
+    verb=%ka.verb target_res=%ka.target.resource
+    priv=%jevt.value[/requestObject/spec/containers/0/securityContext/privileged]
+  priority: WARNING
+  source: k8s_audit
+  tags: [probe]

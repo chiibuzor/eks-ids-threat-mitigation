@@ -1,0 +1,15 @@
+{
+  "name": "eks-ids-image-build-scan",
+  "source": {
+    "type": "NO_SOURCE",
+    "buildspec": "version: 0.2\nphases:\n  pre_build:\n    commands:\n      - echo Logging in to Amazon ECR...\n      - aws ecr get-login-password --region eu-west-1 | docker login --username AWS --password-stdin <AWS_ACCOUNT_ID>.dkr.ecr.eu-west-1.amazonaws.com\n      - TS=$(date +%Y%m%d%H%M%S)\n  build:\n    commands:\n      - docker pull nginx:1.18\n      - docker tag nginx:1.18 <AWS_ACCOUNT_ID>.dkr.ecr.eu-west-1.amazonaws.com/eks-ids/vulnerable-nginx:scan-$TS\n  post_build:\n    commands:\n      - echo Pushing uniquely-tagged image to trigger a fresh Inspector scan...\n      - docker push <AWS_ACCOUNT_ID>.dkr.ecr.eu-west-1.amazonaws.com/eks-ids/vulnerable-nginx:scan-$TS\n      - echo Pushed tag scan-$TS"
+  },
+  "artifacts": { "type": "NO_ARTIFACTS" },
+  "environment": {
+    "type": "LINUX_CONTAINER",
+    "image": "aws/codebuild/amazonlinux2-x86_64-standard:5.0",
+    "computeType": "BUILD_GENERAL1_SMALL",
+    "privilegedMode": true
+  },
+  "serviceRole": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/eks-ids-codebuild-role"
+}

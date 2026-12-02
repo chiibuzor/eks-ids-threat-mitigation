@@ -1,0 +1,38 @@
+# Misconfiguration 6 (Shamim et al.): unscanned container images from a public registry.
+# Pulls directly from Docker Hub with no admission-time vulnerability scanning
+# and no policy blocking known-CVE images. The exact CVE present depends on
+# which image tag is pulled at experiment time - that is the point: this
+# misconfiguration is about the ABSENCE of a scanning gate, not one fixed CVE.
+# Phase 4's mitigation control (Elastic Container Registry scanning with
+# pipeline blocking on CRITICAL findings) is what this baseline lacks.
+#
+# MITRE ATT&CK: T1195.002 - Compromise Software Supply Chain (Initial Access, TA0001)
+# CVE: variable by image/tag pulled - record the actual CVE(s) present via
+# `trivy image <image>` or ECR's scan findings at experiment time for the
+# Configuration Manual, rather than citing one fixed number here.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unscanned-public-image
+  namespace: vulnerable
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: unscanned-image-workload
+  template:
+    metadata:
+      labels:
+        app: unscanned-image-workload
+    spec:
+      containers:
+        - name: app
+          image: nginx:1.18   # deliberately outdated tag pulled unscanned from Docker Hub
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 100m
+              memory: 128Mi

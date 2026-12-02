@@ -1,0 +1,18 @@
+# Custom rule: detect a shell with its stdout/stderr redirected to a
+# network connection - the reverse-shell signature (MITRE T1059).
+- rule: EKS Custom - Reverse Shell via Network-Connected Shell
+  desc: >
+    Detect a shell process whose standard streams are connected to a
+    network socket (reverse shell). Normal shells are connected to a
+    terminal, not a socket.
+  condition: >
+    spawned_process and container and
+    proc.name in (shell_binaries) and
+    (fd.type in (ipv4, ipv6))
+  output: >
+    [CUSTOM] Reverse shell detected - shell connected to network socket
+    (proc=%proc.name cmdline=%proc.cmdline connection=%fd.name
+     container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name user=%user.name)
+  priority: CRITICAL
+  source: syscall
+  tags: [container, reverse-shell, T1059, custom]

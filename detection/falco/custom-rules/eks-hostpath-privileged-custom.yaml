@@ -1,0 +1,65 @@
+# Custom detection rules for AWS EKS via the k8saudit-eks plugin.
+#
+# RATIONALE (evidence-based):
+# The stock k8saudit rules "Create Privileged Pod" and "Create Sensitive Mount
+# Pod" did not fire on a confirmed privileged + hostPath('/') pod creation on
+# this EKS cluster, despite the create event being present in CloudWatch at
+# RequestResponse level with a complete requestObject (privileged:true,
+# hostPath:/). Those stock rules depend on the ka.req.pod.* helper fields
+# (e.g. ka.req.pod.containers.privileged, ka.req.pod.volumes.hostpath), which
+# did not populate reliably under the k8saudit-eks plugin in testing.
+#
+# DESIGN DECISION:
+# These custom rules bypass the ka.req.pod.* helpers entirely and match on the
+# raw audit JSON via jevt.value[...] pointers, which were confirmed to resolve
+# correctly under this plugin (jevt.value[/stage] returned ResponseComplete in
+# a diagnostic probe). This is the key property distinguishing this ruleset
+# from the stock solution: direct request-body inspection, not helper-field
+# dependent.
+#
+# NOTE ON PRIVILEGED DETECTION:
+# The privileged flag lives at a per-container index. A single pointer can only
+# check a fixed index; the rule below checks container index 0, which covers the
+# common single-container attacker pod. Multi-container coverage is a documented
+# limitation / future refinement (see dissertation limitations section).
+
+- rule: EKS Custom - Create Privileged Pod (raw)
+  desc: >
+    Detect creation of a pod whose first container requests privileged mode,
+    matched via raw audit JSON pointer rather than the ka.req.pod.* helper
+    fields that did not populate under the k8saudit-eks plugin.
+  condition: >
+    ka.verb=create and
+    ka.target.resource=pods and
+    not ka.target.subresource exists and
+    jevt.value[/requestObject/spec/containers/0/securityContext/privileged]=true
+  output: >
+    [CUSTOM] Privileged pod created on EKS
+    (pod=%jevt.value[/requestObject/metadata/name]
+     ns=%ka.target.namespace
+     user=%ka.user.name
+     verb=%ka.verb
+     privileged=%jevt.value[/requestObject/spec/containers/0/securityContext/privileged])
+  priority: WARNING
+  source: k8s_audit
+  tags: [k8s, custom, T1611]
+
+- rule: EKS Custom - Create Sensitive HostPath Mount Pod (raw)
+  desc: >
+    Detect creation of a pod mounting a sensitive host path (e.g. '/') via its
+    first volume, matched via raw audit JSON pointer. Targets the container
+    escape / hostPath mount technique (MITRE T1611).
+  condition: >
+    ka.verb=create and
+    ka.target.resource=pods and
+    not ka.target.subresource exists and
+    jevt.value[/requestObject/spec/volumes/0/hostPath/path] in (/, /proc, /etc, /root, /var/run/docker.sock, /run/containerd/containerd.sock, /var/lib/kubelet, /etc/kubernetes)
+  output: >
+    [CUSTOM] Sensitive hostPath mount pod created on EKS
+    (pod=%jevt.value[/requestObject/metadata/name]
+     ns=%ka.target.namespace
+     user=%ka.user.name
+     hostpath=%jevt.value[/requestObject/spec/volumes/0/hostPath/path])
+  priority: WARNING
+  source: k8s_audit
+  tags: [k8s, custom, T1611]

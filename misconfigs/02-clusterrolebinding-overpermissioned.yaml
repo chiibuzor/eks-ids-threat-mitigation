@@ -1,0 +1,28 @@
+# Misconfiguration 2 (Shamim et al.): over-permissioned ClusterRoleBindings.
+# Binds a workload's service account to the built-in "cluster-admin" ClusterRole -
+# full read/write across every namespace and resource type in the cluster,
+# vastly exceeding what any single workload legitimately needs.
+#
+# MITRE ATT&CK: T1098 - Account Manipulation (Persistence/Privilege Escalation, TA0003/TA0004)
+# CVE: none directly - RBAC over-scoping is a configuration choice, not a bug.
+# Real-world precedent: Yang et al. (2023, ACM CCS) demonstrated cluster
+# takeover via exactly this class of excessive third-party application permission.
+
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: over-permissioned-sa
+  namespace: vulnerable
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vulnerable-cluster-admin-binding
+subjects:
+  - kind: ServiceAccount
+    name: over-permissioned-sa
+    namespace: vulnerable
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io

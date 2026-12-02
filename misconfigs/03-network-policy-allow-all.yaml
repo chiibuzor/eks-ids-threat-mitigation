@@ -1,0 +1,25 @@
+# Misconfiguration 4 (Shamim et al.): permissive default network policy (allow-all).
+# Kubernetes has no network segmentation by default - any pod can reach any
+# other pod cluster-wide unless a NetworkPolicy restricts it. This manifest
+# makes that default state EXPLICIT (rather than leaving it implicit-by-absence)
+# so it is documented and reproducible for the Configuration Manual.
+#
+# MITRE ATT&CK: T1046 - Network Service Discovery (Discovery, TA0007), the
+# reconnaissance step that the CA2 proposal's Phase 2 "lateral movement via
+# inter-pod network scanning" scenario (T1021) then exploits.
+# CVE: none - absence of segmentation is a configuration gap, not a vulnerability.
+
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-all-ingress-egress
+  namespace: vulnerable
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - {}
+  egress:
+    - {}

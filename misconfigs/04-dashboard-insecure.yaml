@@ -1,0 +1,41 @@
+# Misconfiguration 5 (Shamim et al.): unauthenticated Kubernetes dashboard.
+# Deploys the official Kubernetes Dashboard, exposed via NodePort (reachable
+# without going through kubectl proxy or an authenticating ingress), and binds
+# its service account to cluster-admin - mirroring the exact misconfiguration
+# class behind the 2018 Tesla cryptojacking incident and the 2023 Datadog
+# Security Labs report on dashboards deployed with --enable-skip-login.
+#
+# MITRE ATT&CK: T1133 - External Remote Services (Initial Access, TA0001)
+# CVE: none directly - this is an exposure/authentication configuration gap,
+# not a software vulnerability in the Dashboard application itself.
+#
+# Apply the official Dashboard manifest first, then this patch:
+#   kubectl apply -f https://raw.githubusercontent.com/kubernetes/dashboard/v2.7.0/aio/deploy/recommended.yaml
+#   kubectl apply -f 04-dashboard-insecure.yaml
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: dashboard-cluster-admin-binding
+subjects:
+  - kind: ServiceAccount
+    name: kubernetes-dashboard
+    namespace: kubernetes-dashboard
+roleRef:
+  kind: ClusterRole
+  name: cluster-admin
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubernetes-dashboard-nodeport
+  namespace: kubernetes-dashboard
+spec:
+  type: NodePort
+  selector:
+    k8s-app: kubernetes-dashboard
+  ports:
+    - port: 443
+      targetPort: 8443
+      nodePort: 30443

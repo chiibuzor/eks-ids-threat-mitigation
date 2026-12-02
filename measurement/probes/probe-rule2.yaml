@@ -1,0 +1,17 @@
+# Probe v2: read the SAME data two ways to prove the helper fields are broken
+# but the raw jevt.value JSON pointers work. If raw_priv shows true/false while
+# helper_priv shows <NA>, that is the definitive root cause - and the basis for
+# the custom ruleset (use raw pointers, not ka.req.pod.* helpers).
+- rule: PROBE Pod Create Compare
+  desc: diagnostic - compare helper fields vs raw json pointers for pod create
+  condition: ka.verb=create and ka.target.resource=pods and jevt.value[/stage]=ResponseComplete
+  output: >
+    PROBE2 ns=%ka.target.namespace
+    raw_name=%jevt.value[/requestObject/metadata/name]
+    helper_priv=%ka.req.pod.containers.privileged
+    raw_priv=%jevt.value[/requestObject/spec/containers/0/securityContext/privileged]
+    helper_hostpath=%ka.req.pod.volumes.hostpath
+    raw_vol0=%jevt.value[/requestObject/spec/volumes/0/hostPath/path]
+  priority: WARNING
+  source: k8s_audit
+  tags: [probe]

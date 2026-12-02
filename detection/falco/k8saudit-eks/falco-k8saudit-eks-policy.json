@@ -1,0 +1,19 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "FalcoK8sAuditEKSRead",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogGroups",
+        "logs:DescribeLogStreams",
+        "logs:GetLogEvents",
+        "logs:FilterLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:logs:eu-west-1:154541629463:log-group:/aws/eks/eks-ids-threat-mitigation/cluster",
+        "arn:aws:logs:eu-west-1:154541629463:log-group:/aws/eks/eks-ids-threat-mitigation/cluster:*"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  annotations:
+    deprecated.daemonset.template.generation: "2"
+  labels:
+    k8s-app: aws-guardduty-agent
+  name: aws-guardduty-agent
+  namespace: amazon-guardduty
+spec:
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: aws-guardduty-agent
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: aws-guardduty-agent
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+            - matchExpressions:
+              - key: kubernetes.io/os
+                operator: In
+                values:
+                - linux
+              - key: kubernetes.io/arch
+                operator: In
+                values:
+                - amd64
+                - arm64
+              - key: eks.amazonaws.com/compute-type
+                operator: NotIn
+                values:
+                - fargate
+                - hybrid
+      containers:
+      - env:
+        - name: AGENT_RUNTIME_ENVIRONMENT
+          value: eksec2
+        - name: CLUSTER_NAME
+          value: eks-ids-threat-mitigation
+        - name: CONTAINERD_SOCKET_FILE_PATH
+          value: /agent_run/containerd/containerd.sock
+        - name: DOCKER_SOCKET_FILE_PATH
+          value: /agent_run/docker.sock
+        - name: HOST_PROC
+          value: /host_proc
+        - name: MALLOC_ARENA_MAX
+          value: "2"
+        image: 602401143452.dkr.ecr.eu-west-1.amazonaws.com/aws-guardduty-agent:v1.17.1
+        imagePullPolicy: IfNotPresent
+        name: aws-guardduty-agent
+        resources:
+          limits:
+            cpu: "1"
+            memory: 1Gi
+          requests:
+            cpu: 200m
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          appArmorProfile:
+            type: Unconfined
+          capabilities:
+            add:
+            - SYS_PTRACE
+            - SYS_ADMIN
+            - SYS_RESOURCE
+            - DAC_READ_SEARCH
+          seLinuxOptions:
+            type: spc_t
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /agent_run
+          name: agent-run
+          readOnly: true
+        - mountPath: /host_proc
+          name: host-proc
+          readOnly: true
+        - mountPath: /sys/kernel/debug
+          name: host-kernel-debug
+          readOnly: true
+      dnsPolicy: ClusterFirst
+      hostNetwork: true
+      priorityClassName: aws-guardduty-agent.priorityclass
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      serviceAccount: aws-guardduty-agent
+      serviceAccountName: aws-guardduty-agent
+      terminationGracePeriodSeconds: 30
+      tolerations:
+      - operator: Exists
+      volumes:
+      - hostPath:
+          path: /var/run
+          type: ""
+        name: agent-run
+      - hostPath:
+          path: /proc
+          type: ""
+        name: host-proc
+      - hostPath:
+          path: /sys/kernel/debug
+          type: ""
+        name: host-kernel-debug
+  updateStrategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 10%
+    type: RollingUpdate

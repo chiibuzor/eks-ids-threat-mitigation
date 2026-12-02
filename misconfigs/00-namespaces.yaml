@@ -1,0 +1,26 @@
+# Namespace layout mirrors Keshava et al. (2025) Section IV.B.2 exactly
+# ("default, vulnerable, and secure for workload separation") so the
+# environment structure is directly comparable to the baseline paper.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: vulnerable
+  labels:
+    project: eks-intrusion-detection-threat-mitigation
+    # Deliberately NO pod-security.kubernetes.io/enforce label here.
+    # Misconfiguration #3 (Shamim et al.): absence of Pod Security Admission
+    # means the "privileged" level applies by default - privileged containers,
+    # hostPath mounts, and host namespace sharing are all permitted.
+    # MITRE ATT&CK: T1611 (Escape to Host, Privilege Escalation)
+    # Relevant CVE this enables exploitation of: CVE-2024-21626 (runc container
+    # escape via file descriptor leak) - PSA at Restricted level blocks this path.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: secure
+  labels:
+    project: eks-intrusion-detection-threat-mitigation
+    pod-security.kubernetes.io/enforce: restricted
+    # Control namespace - used in Phase 4 to demonstrate the contrast once
+    # hardening controls are applied. Left in the baseline for now.

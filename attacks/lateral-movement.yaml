@@ -1,0 +1,55 @@
+# Scenario 4: Lateral movement (MITRE T1021 - Remote Services)
+#
+# A compromised pod scans and connects to a neighbouring pod, the signature
+# of lateral movement across the cluster. Stratus Red Team does not implement
+# this natively, so it is scripted here as a custom attacker->target pair.
+# Both pods are PSA-compliant so they run under a restricted namespace label.
+#
+# The attacker repeatedly probes the target's port and opens a TCP connection,
+# which is the observable lateral-movement behaviour. The target is a simple
+# listener representing an adjacent workload.
+
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lateral-target
+  namespace: vulnerable
+  labels: { app: lateral-target, role: victim }
+spec:
+  containers:
+  - name: listener
+    image: nginxinc/nginx-unprivileged:1.25
+    ports: [{ containerPort: 8080 }]
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsNonRoot: true
+      runAsUser: 101
+      capabilities: { drop: ["ALL"] }
+      seccompProfile: { type: RuntimeDefault }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: lateral-attacker
+  namespace: vulnerable
+  labels: { app: lateral-attacker, role: attacker }
+spec:
+  containers:
+  - name: attacker
+    image: busybox:1.36
+    command: ["/bin/sh","-c"]
+    args:
+      - |
+        echo "[attacker] starting lateral movement probe loop";
+        while true; do
+          # scan/connect to the adjacent pod (lateral movement signature)
+          nc -z -w 2 lateral-target 8080 && echo "[attacker] reached lateral-target:8080";
+          wget -qO- --timeout=3 http://lateral-target:8080 > /dev/null 2>&1 && echo "[attacker] pulled content from lateral-target";
+          sleep 10;
+        done
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsNonRoot: true
+      runAsUser: 1000
+      capabilities: { drop: ["ALL"] }
+      seccompProfile: { type: RuntimeDefault }

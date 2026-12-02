@@ -1,0 +1,56 @@
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: eks-ids-threat-mitigation
+  region: eu-west-1
+  version: "1.34"   # standard support through Dec 2026 - covers the full Aug-Dec research window;
+                     # mature enough (released Oct 2025) for Falco/kube-bench/GuardDuty compatibility
+  tags:
+    project: eks-intrusion-detection-threat-mitigation
+    purpose: container-attack-simulation-testbed
+    owner: chibuzor-duru
+
+# Dedicated VPC, created fresh by eksctl for this cluster only.
+# No peering connections, Transit Gateway attachments, or VPN gateways
+# are configured anywhere in this file or added afterward — this keeps
+# the environment isolated per the CA2 ethics declaration.
+vpc:
+  cidr: "10.42.0.0/16"
+  nat:
+    gateway: Single   # one NAT GW is enough for a 3-node research cluster; keeps cost down
+  clusterEndpoints:
+    publicAccess: true
+    privateAccess: true
+
+iam:
+  withOIDC: true   # required later for IRSA - GuardDuty EKS Protection / CloudWatch agent roles
+
+managedNodeGroups:
+  - name: ids-threat-mitigation-workers-m5large-spot
+    instanceType: m5.large   # downsized from m5.xlarge for cost - update CA2 proposal Section 3.2
+                              # ("three m5.xlarge worker nodes") before final submission.
+                              # Non-burstable (unlike t3a), so CPU overhead measurements stay clean
+                              # for comparison against Falco's published ~3.2% CPU baseline.
+    desiredCapacity: 3
+    minSize: 3
+    maxSize: 3        # fixed capacity - no autoscaling, so Phase 2/3 attack runs stay reproducible
+    amiFamily: AmazonLinux2023   # AL2 AMIs stopped being published 26 Nov 2025 - AL2023 is now
+                                   # required for EKS 1.33+; this is a blue/green node group replacement
+    spot: true         # eu-west-1 m5.large spot ~$0.05/hr/node vs $0.107/hr on-demand.
+                        # 3 nodes spot ≈ $109/month if run continuously. Fine for Phase 1 setup;
+                        # reconsider (spot: false) before Phase 2/3 timed attack-detection runs if a
+                        # mid-run interruption would corrupt a measurement. Reruns are cheap either way.
+    volumeSize: 40
+    privateNetworking: true
+    labels:
+      role: ids-threat-mitigation-testbed
+    tags:
+      project: eks-intrusion-detection-threat-mitigation
+    ssh:
+      allow: false    # no SSH access needed; kubectl/exec is sufficient and keeps attack surface intentional, not incidental
+
+cloudWatch:
+  clusterLogging:
+    enableTypes: ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+    # full control-plane log set - this is what Phase 3 reads for "EKS control plane logs" telemetry
