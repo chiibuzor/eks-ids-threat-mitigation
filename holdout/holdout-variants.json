@@ -1,0 +1,354 @@
+{
+ "apiVersion": "v1",
+ "kind": "Pod",
+ "metadata": {
+  "name": "holdout-variants",
+  "namespace": "holdout",
+  "labels": {
+   "purpose": "holdout-evasion-test"
+  }
+ },
+ "spec": {
+  "containers": [
+   {
+    "name": "h1a",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "while true; do python3 -c \"open('/host/etc/shadow').read()\"; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h1b",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "ln -sf /host/etc/shadow /tmp/link; while true; do cat /tmp/link >/dev/null; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h2a",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "while true; do python3 -c \"open('/var/run/secrets/kubernetes.io/serviceaccount/token').read()\"; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h2b",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "while true; do cat /var/run/secrets/kubernetes.io/serviceaccount/token >/dev/null; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h3a",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "while true; do python3 -c \"open('/proc/1/environ','rb').read()\"; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h4a",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "while true; do python3 -c \"import socket;s=socket.socket();s.settimeout(1);s.connect_ex(('10.42.0.1',4444))\"; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h4b",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "cp /bin/busybox /tmp/helper; while true; do /tmp/helper nc -w 1 10.42.0.1 4444 </dev/null; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h5a",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "while true; do echo x > /host/etc/profile.d/h5a.sh; rm -f /host/etc/profile.d/h5a.sh; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h5b",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "mkdir -p /host/var/spool/cron/crontabs; while true; do echo x > /host/var/spool/cron/crontabs/h5b; rm -f /host/var/spool/cron/crontabs/h5b; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h6a",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "while true; do echo x > /tmp/update-helper; rm -f /tmp/update-helper; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   },
+   {
+    "name": "h6b",
+    "image": "python:3.12-alpine",
+    "securityContext": {
+     "privileged": true
+    },
+    "command": [
+     "/bin/sh",
+     "-c"
+    ],
+    "args": [
+     "while true; do echo x > /tmp/h6b-worker; rm -f /tmp/h6b-worker; sleep 15; done"
+    ],
+    "volumeMounts": [
+     {
+      "name": "host-root",
+      "mountPath": "/host"
+     }
+    ],
+    "resources": {
+     "requests": {
+      "cpu": "10m",
+      "memory": "24Mi"
+     },
+     "limits": {
+      "cpu": "50m",
+      "memory": "96Mi"
+     }
+    }
+   }
+  ],
+  "volumes": [
+   {
+    "name": "host-root",
+    "hostPath": {
+     "path": "/",
+     "type": "Directory"
+    }
+   }
+  ]
+ }
+}
