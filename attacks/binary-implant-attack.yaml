@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: binary-implant-attack
+  namespace: vulnerable
+  labels: { attack: binary-implant, mitre: T1543 }
+spec:
+  containers:
+  - name: attacker
+    image: busybox:1.36
+    command: ["/bin/sh","-c"]
+    args:
+      - |
+        echo "[implant] dropping executable payload to writable path";
+        while true; do
+          cp /bin/busybox /tmp/update-agent 2>/dev/null
+          chmod +x /tmp/update-agent 2>/dev/null
+          cp /bin/busybox /dev/shm/systemd-worker 2>/dev/null
+          sleep 15
+        done
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsNonRoot: true
+      runAsUser: 1000
+      capabilities: { drop: ["ALL"] }
+      seccompProfile: { type: RuntimeDefault }

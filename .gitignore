@@ -1,0 +1,18 @@
+# local kube/AWS config & secrets — never commit
+kubeconfig
+*.kubeconfig
+.env
+*.pem
+*.key
+credentials
+.aws/
+# terraform / state
+*.tfstate
+*.tfstate.*
+.terraform/
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/

@@ -1,0 +1,26 @@
+# Phase 4 Control 3: RBAC least-privilege scoping.
+# Replaces the Phase 1 cluster-admin binding (misconfiguration #2) with a
+# namespace-scoped Role granting only minimal, legitimate permissions.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: workload-minimal
+  namespace: vulnerable
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: over-permissioned-sa-scoped
+  namespace: vulnerable
+subjects:
+  - kind: ServiceAccount
+    name: over-permissioned-sa
+    namespace: vulnerable
+roleRef:
+  kind: Role
+  name: workload-minimal
+  apiGroup: rbac.authorization.k8s.io

@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: net-scan-attack
+  namespace: vulnerable
+  labels: { attack: network-scan, mitre: T1046 }
+spec:
+  containers:
+  - name: attacker
+    image: busybox:1.36
+    command: ["/bin/sh","-c"]
+    args:
+      - |
+        echo "[net-scan] scanning internal network for services (T1046)";
+        while true; do
+          for ip in 10.42.0.1 10.42.0.10 10.42.128.1 172.20.0.1 172.20.0.10; do
+            for port in 443 6443 2379 10250 80; do
+              nc -z -w 1 $ip $port 2>/dev/null
+            done
+          done
+          sleep 20
+        done
+    securityContext:
+      allowPrivilegeEscalation: false
+      runAsNonRoot: true
+      runAsUser: 1000
+      capabilities: { drop: ["ALL"] }
+      seccompProfile: { type: RuntimeDefault }

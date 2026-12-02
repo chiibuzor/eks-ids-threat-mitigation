@@ -1,0 +1,11 @@
+# Phase 4 Control 2: default-deny ingress/egress NetworkPolicy.
+# Replaces the Phase 1 allow-all misconfiguration. Contains lateral movement
+# (MITRE T1021) by denying all pod-to-pod traffic unless explicitly allowed.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: vulnerable
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]

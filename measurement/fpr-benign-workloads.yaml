@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fpr-benign
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+---
+# Benign web server - reads its own config/content files normally
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: benign-web, namespace: fpr-benign }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: benign-web } }
+  template:
+    metadata: { labels: { app: benign-web } }
+    spec:
+      containers:
+      - name: web
+        image: nginxinc/nginx-unprivileged:1.25
+        ports: [{ containerPort: 8080 }]
+---
+# Benign worker - legitimately reads normal files in a loop
+# (NOT host paths, NOT SA token via cat - ordinary app file I/O)
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: benign-worker, namespace: fpr-benign }
+spec:
+  replicas: 2
+  selector: { matchLabels: { app: benign-worker } }
+  template:
+    metadata: { labels: { app: benign-worker } }
+    spec:
+      containers:
+      - name: worker
+        image: busybox:1.36
+        command: ["/bin/sh","-c"]
+        args:
+          - |
+            while true; do
+              cat /etc/hostname > /dev/null
+              cat /etc/resolv.conf > /dev/null
+              ls -la /tmp > /dev/null
+              echo "working $(date)" > /tmp/work.log
+              cat /tmp/work.log > /dev/null
+              sleep 5
+            done

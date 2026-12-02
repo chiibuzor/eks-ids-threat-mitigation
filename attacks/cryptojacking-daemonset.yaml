@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: cryptominer
+  namespace: vulnerable
+  labels: { app: cryptominer, attack: cryptojacking, mitre: T1496 }
+spec:
+  selector:
+    matchLabels: { app: cryptominer }
+  template:
+    metadata:
+      labels: { app: cryptominer, attack: cryptojacking }
+    spec:
+      containers:
+      - name: xmrig
+        image: busybox:1.36
+        # Simulated miner: busybox copied to a known-miner name (xmrig) and
+        # executed under that name to burn CPU. No real mining/pool traffic -
+        # the detectable signature (a process named like a known miner running
+        # in a container) is reproduced safely.
+        command: ["/bin/sh","-c"]
+        args:
+          - |
+            echo "[cryptojacking] staging miner on $(hostname)";
+            cp /bin/busybox /tmp/xmrig;
+            echo "[cryptojacking] launching xmrig";
+            exec /tmp/xmrig sh -c 'while true; do yes > /dev/null; done'
+        resources:
+          requests: { cpu: 100m, memory: 32Mi }
+          limits: { cpu: 500m, memory: 64Mi }
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1000
+          capabilities: { drop: ["ALL"] }
+          seccompProfile: { type: RuntimeDefault }

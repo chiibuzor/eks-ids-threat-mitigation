@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: fpr-adjacent-benign
+  namespace: fpr-benign
+spec:
+  containers:
+  - name: s
+    image: busybox:1.36
+    command: ["/bin/sh","-c"]
+    args:
+      - |
+        while true; do
+          cat /etc/shadow > /dev/null 2>&1
+          cat /etc/passwd > /dev/null 2>&1
+          cat /var/run/secrets/kubernetes.io/serviceaccount/token > /dev/null 2>&1
+          sleep 5
+        done

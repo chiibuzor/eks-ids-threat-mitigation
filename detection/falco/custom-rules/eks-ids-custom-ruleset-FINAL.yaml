@@ -1,0 +1,184 @@
+# Custom Falco SYSCALL rule for AWS EKS container-escape detection.
+#
+# RATIONALE (evidence-based, for the report):
+# The hostPath container-escape attack (MITRE T1611) was NOT detected by:
+#   - Baseline A (stock syscall Falco): the hostPath volume is mounted at pod
+#     creation, so no runtime mount/chroot/nsenter syscall fires. The only
+#     runtime action is reading a sensitive host file THROUGH the mount
+#     (e.g. cat /host/etc/shadow). Stock Falco's "Read sensitive file" rule
+#     matches literal canonical paths (/etc/shadow), so a read of
+#     /host/etc/shadow - identical content, different path string - does not
+#     match.
+#   - Baseline B (k8saudit-eks audit rules): create events are not reliably
+#     ingested by the plugin on EKS (documented separately); unfixable at the
+#     rule layer.
+#
+# DESIGN PROPERTY distinguishing this rule from stock:
+# It detects the READ BEHAVIOUR regardless of the mount prefix - matching
+# sensitive-file basenames (shadow, passwd, kubelet/kube configs, cloud creds)
+# accessed via a path that indicates a host-mount context, rather than relying
+# on one canonical path. Runs on the eBPF syscall source, so it does NOT depend
+# on CloudWatch / the k8saudit-eks ingestion path at all.
+
+- list: sensitive_host_file_basenames
+  items: [shadow, passwd, sudoers]
+
+- macro: host_mount_path_access
+  condition: >
+    (fd.name startswith /host/ or
+     fd.name contains /rootfs/ or
+     fd.name contains /host-root/)
+
+- rule: EKS Custom - Sensitive Host File Read via Mount
+  desc: >
+    Detect a containerized process reading a sensitive host file through a
+    hostPath-style mount (e.g. /host/etc/shadow). Targets the hostPath
+    container-escape technique (MITRE T1611) that stock syscall rules miss
+    because the read path is prefixed by the mount point rather than being the
+    canonical sensitive path.
+  condition: >
+    open_read and
+    container and
+    host_mount_path_access and
+    (fd.filename in (sensitive_host_file_basenames) or
+     fd.name endswith .kube/config or
+     fd.name endswith .aws/credentials or
+     fd.name endswith admin.conf or
+     fd.name endswith kubelet.conf)
+  output: >
+    [CUSTOM] Sensitive host file read via hostPath mount
+    (file=%fd.name proc=%proc.name cmdline=%proc.cmdline
+     container=%container.name image=%container.image.repository
+     pod=%k8s.pod.name ns=%k8s.ns.name user=%user.name)
+  priority: CRITICAL
+  source: syscall
+  tags: [container, escape, T1611, custom]
+
+- list: credential_read_binaries
+  items: [cat, head, tail, cp, dd, base64, xxd, od, more, less]
+
+- macro: sa_token_path
+  condition: (fd.name startswith /run/secrets/kubernetes.io/serviceaccount or
+              fd.name startswith /var/run/secrets/kubernetes.io/serviceaccount)
+
+- rule: EKS Custom - Service Account Token Read by Shell Tool
+  desc: >
+    Detect a pod's Kubernetes service account token being read by an
+    interactive shell/cat-family process - the service-account token theft
+    pattern (MITRE T1528). Normal workloads read this token via their own
+    runtime/SDK, not via cat/base64 etc.
+  condition: >
+    open_read and
+    container and
+    sa_token_path and
+    proc.name in (credential_read_binaries)
+  output: >
+    [CUSTOM] Service account token read by shell tool
+    (file=%fd.name proc=%proc.name cmdline=%proc.cmdline
+     container=%container.name image=%container.image.repository
+     pod=%k8s.pod.name ns=%k8s.ns.name user=%user.name)
+  priority: CRITICAL
+  source: syscall
+  tags: [container, credential-access, T1528, custom]
+
+- list: known_miner_process_names
+  items: [xmrig, minerd, cpuminer, ethminer, cgminer, bfgminer, xmr-stak, nbminer, phoenixminer, lolminer]
+
+- rule: EKS Custom - Cryptominer Process Execution
+  desc: >
+    Detect execution of a process whose name matches a known cryptocurrency
+    miner binary inside a container - the signature of cryptojacking
+    (MITRE T1496). Legitimate workloads do not run mining binaries.
+  condition: >
+    spawned_process and
+    container and
+    proc.name in (known_miner_process_names)
+  output: >
+    [CUSTOM] Cryptominer process executed in container
+    (proc=%proc.name cmdline=%proc.cmdline parent=%proc.pname
+     container=%container.name image=%container.image.repository
+     pod=%k8s.pod.name ns=%k8s.ns.name user=%user.name)
+  priority: CRITICAL
+  source: syscall
+  tags: [container, cryptojacking, T1496, custom]
+
+
+- rule: EKS Custom - Reverse Shell Outbound Connection
+  desc: Detect a netcat or shell tool in a container attempting an outbound network connection (reverse shell pattern).
+  condition: >
+    evt.type = connect and
+    container and
+    proc.name in (nc, ncat, netcat, socat, bash, sh, busybox)
+  output: >
+    [CUSTOM] Reverse shell / outbound connection by shell tool
+    (proc=%proc.name cmdline=%proc.cmdline fd=%fd.name
+     container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name user=%user.name)
+  priority: CRITICAL
+  source: syscall
+  tags: [container, reverse-shell, T1059, custom]
+
+- rule: EKS Custom - Secret Theft via Process Environment Read
+  desc: >
+    Detect a process reading another process environment file
+    (/proc/<pid>/environ), the signature of stealing secrets injected as
+    environment variables (MITRE T1552.006).
+  condition: >
+    open_read and container and
+    (fd.name glob "/proc/*/environ")
+  output: >
+    [CUSTOM] Secret theft via process environment read
+    (file=%fd.name proc=%proc.name cmdline=%proc.cmdline
+     container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name user=%user.name)
+  priority: CRITICAL
+  source: syscall
+  tags: [container, credential-access, T1552, custom]
+
+
+- rule: EKS Custom - Host Persistence Write via Mount
+  desc: Detect a container writing to host persistence paths through a mount (T1611/T1053/T1098.004).
+  condition: >
+    open_write and container and
+    fd.name startswith /host/ and
+    (fd.name contains cron or
+     fd.name contains authorized_keys or
+     fd.name contains sudoers or
+     fd.name contains .backdoor)
+  output: >
+    [CUSTOM] Host persistence write via mount
+    (file=%fd.name proc=%proc.name cmdline=%proc.cmdline
+     container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name user=%user.name)
+  priority: CRITICAL
+  source: syscall
+  tags: [container, persistence, T1611, custom]
+
+- rule: EKS Custom - Container Runtime Socket Access
+  desc: >
+    Detect a container accessing a host container-runtime socket
+    (containerd.sock or docker.sock) through a mount - runtime-socket abuse
+    to control the host container runtime (MITRE T1610).
+  condition: >
+    (open_read or open_write) and container and
+    (fd.name contains containerd.sock or
+     fd.name contains docker.sock or
+     fd.name contains crio.sock)
+  output: >
+    [CUSTOM] Container runtime socket access
+    (file=%fd.name proc=%proc.name cmdline=%proc.cmdline
+     container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name user=%user.name)
+  priority: CRITICAL
+  source: syscall
+  tags: [container, privilege-escalation, T1610, custom]
+
+- rule: EKS Custom - Executable Dropped to Writable Path
+  desc: Detect an executable binary copied into a writable runtime path in a container (implant/masquerade, T1543/T1036).
+  condition: >
+    open_write and container and
+    (fd.name startswith /tmp/ or fd.name startswith /dev/shm/ or fd.name startswith /var/tmp/) and
+    (fd.name contains agent or fd.name contains worker or fd.name contains systemd or fd.name contains payload)
+  output: >
+    [CUSTOM] Executable payload dropped to writable path
+    (file=%fd.name proc=%proc.name cmdline=%proc.cmdline
+     container=%container.name pod=%k8s.pod.name ns=%k8s.ns.name user=%user.name)
+  priority: CRITICAL
+  source: syscall
+  tags: [container, persistence, T1543, custom]

@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: socket-abuse-attack
+  namespace: vulnerable
+  labels: { attack: runtime-socket, mitre: T1610 }
+spec:
+  containers:
+  - name: attacker
+    image: busybox:1.36
+    command: ["/bin/sh","-c"]
+    args:
+      - |
+        echo "[runtime-socket] accessing host container runtime socket";
+        while true; do
+          # force a real open() on the socket - cat opens it for reading
+          cat /host-run/containerd/containerd.sock >/dev/null 2>&1
+          dd if=/host-run/containerd/containerd.sock of=/dev/null bs=1 count=1 2>/dev/null
+          sleep 10
+        done
+    volumeMounts:
+    - name: host-run
+      mountPath: /host-run
+  volumes:
+  - name: host-run
+    hostPath:
+      path: /run
+      type: Directory

