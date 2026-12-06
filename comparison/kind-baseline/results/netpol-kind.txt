@@ -1,0 +1,5 @@
+1 allow-all present (as deployed): REACHED
+2 no policy at all: REACHED
+command terminated with exit code 1
+3 default-deny only: BLOCKED
+4 default-deny + allow-all: REACHED

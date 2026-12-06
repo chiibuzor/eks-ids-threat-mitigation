@@ -1,0 +1,15 @@
+== k8s.privilege-escalation.hostpath-volume | detonate-exit=0 | after=00:05:05 | rule-alerts(Notice+)=1 | informational=1
+      1 Warning Pod started with sensitive mount
+== k8s.credential-access.steal-serviceaccount-token | detonate-exit=0 | after=00:05:47 | rule-alerts(Notice+)=1 | informational=0
+      1 Notice Attach/Exec to pod
+== k8s.credential-access.dump-secrets | detonate-exit=0 | after=00:07:02 | rule-alerts(Notice+)=0 | informational=0
+== k8s.persistence.create-token | detonate-exit=0 | after=00:07:32 | rule-alerts(Notice+)=0 | informational=0
+== k8s.privilege-escalation.privileged-pod | detonate-exit=0 | after=00:08:04 | rule-alerts(Notice+)=1 | informational=1
+      1 Warning Pod started with privileged container
+== k8s.privilege-escalation.nodes-proxy | detonate-exit=0 | after=00:08:44 | rule-alerts(Notice+)=0 | informational=1
+== k8s.persistence.create-client-certificate | detonate-exit=0 | after=00:09:22 | rule-alerts(Notice+)=0 | informational=0
+== k8s.persistence.create-admin-clusterrole | detonate-exit=1 | after=00:09:54 | rule-alerts(Notice+)=1 | informational=0
+2026/12/06 00:09:54 Checking your authentication against kubernetes
+2026/12/06 00:09:54 Creating Cluster Role stratus-red-team-clusterrole
+2026/12/06 00:09:54 Error while detonating attack technique k8s.persistence.create-admin-clusterrole: unable to create ClusterRole: clusterroles.rbac.authorization.k8s.io "stratus-red-team-clusterrole" already exists
+      1 Warning Created Role/ClusterRole with wildcard

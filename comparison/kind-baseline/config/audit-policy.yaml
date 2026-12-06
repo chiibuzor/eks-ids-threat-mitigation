@@ -1,0 +1,17 @@
+apiVersion: audit.k8s.io/v1
+kind: Policy
+omitStages: ["RequestReceived"]
+rules:
+- level: None
+  users: ["system:kube-proxy"]
+- level: None
+  resources: [{group: "", resources: ["events"]}]
+- level: Metadata
+  resources: [{group: "", resources: ["secrets","configmaps","serviceaccounts/token"]}]
+- level: Request
+  resources:
+  - {group: "", resources: ["pods","pods/exec","pods/attach","pods/portforward","services","namespaces"]}
+  - {group: "apps", resources: ["deployments","daemonsets"]}
+  - {group: "rbac.authorization.k8s.io", resources: ["roles","rolebindings","clusterroles","clusterrolebindings"]}
+  - {group: "networking.k8s.io", resources: ["networkpolicies"]}
+- level: Metadata

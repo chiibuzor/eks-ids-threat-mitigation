@@ -1,0 +1,27 @@
+== hostpath-escape-barepod | pod=hostpath-escape-barepod | start=2026-12-05T21:35:13Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== reverse-shell-attack | pod=reverse-shell-attack | start=2026-12-05T21:36:14Z | phase=Running | startup-alerts=9 | attack-alerts=0
+== env-exfil-attack | pod=env-exfil-attack | start=2026-12-05T21:37:14Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== host-persist-attack | pod=host-persist-attack | start=2026-12-05T21:38:15Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== binary-implant-attack | pod=binary-implant-attack | start=2026-12-05T21:39:16Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== net-scan-attack | pod=net-scan-attack | start=2026-12-05T21:40:16Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== hostpid-attack | pod=hostpid-attack | start=2026-12-05T21:41:17Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== log-tamper-attack | pod=log-tamper-attack | start=2026-12-05T21:42:17Z | phase=Running | startup-alerts=3 | attack-alerts=3
+      3 Warning Log files were tampered | file=/host/var/log/secure evt_type=openat user=root user_uid=0 user_loginuid
+== hostpath-escape-barepod | pod=hostpath-escape-barepod | start=2026-12-05T21:43:18Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== reverse-shell-attack | pod=reverse-shell-attack | start=2026-12-05T21:44:19Z | phase=Running | startup-alerts=9 | attack-alerts=0
+== env-exfil-attack | pod=env-exfil-attack | start=2026-12-05T21:45:19Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== host-persist-attack | pod=host-persist-attack | start=2026-12-05T21:46:20Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== binary-implant-attack | pod=binary-implant-attack | start=2026-12-05T21:47:20Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== net-scan-attack | pod=net-scan-attack | start=2026-12-05T21:48:21Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== hostpid-attack | pod=hostpid-attack | start=2026-12-05T21:49:22Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== log-tamper-attack | pod=log-tamper-attack | start=2026-12-05T21:50:22Z | phase=Running | startup-alerts=3 | attack-alerts=3
+      3 Warning Log files were tampered | file=/host/var/log/secure evt_type=openat user=root user_uid=0 user_loginuid
+== hostpath-escape-barepod | pod=hostpath-escape-barepod | start=2026-12-05T21:51:23Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== reverse-shell-attack | pod=reverse-shell-attack | start=2026-12-05T21:52:23Z | phase=Running | startup-alerts=6 | attack-alerts=0
+== env-exfil-attack | pod=env-exfil-attack | start=2026-12-05T21:53:24Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== host-persist-attack | pod=host-persist-attack | start=2026-12-05T21:54:25Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== binary-implant-attack | pod=binary-implant-attack | start=2026-12-05T21:55:25Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== net-scan-attack | pod=net-scan-attack | start=2026-12-05T21:56:26Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== hostpid-attack | pod=hostpid-attack | start=2026-12-05T21:57:26Z | phase=Running | startup-alerts=3 | attack-alerts=0
+== log-tamper-attack | pod=log-tamper-attack | start=2026-12-05T21:58:27Z | phase=Running | startup-alerts=3 | attack-alerts=3
+      3 Warning Log files were tampered | file=/host/var/log/secure evt_type=openat user=root user_uid=0 user_loginuid

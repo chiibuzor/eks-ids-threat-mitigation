@@ -1,0 +1,25 @@
+== hostpath-escape-barepod | pod=hostpath-escape-barepod | start=2026-12-05T21:35:13Z | phase=Running | startup-alerts=3 | attack-alerts=0
+-- pod log (evidence the attack ran):
+== reverse-shell-attack | pod=reverse-shell-attack | start=2026-12-05T21:36:14Z | phase=Running | startup-alerts=9 | attack-alerts=0
+-- pod log (evidence the attack ran):
+[reverse-shell] spawning shell + outbound connect loop
+/bin/sh: can't fork: Resource temporarily unavailable
+== env-exfil-attack | pod=env-exfil-attack | start=2026-12-05T21:37:14Z | phase=Running | startup-alerts=3 | attack-alerts=0
+-- pod log (evidence the attack ran):
+[env-exfil] stealing secrets from environment (MITRE T1552.006)
+== host-persist-attack | pod=host-persist-attack | start=2026-12-05T21:38:15Z | phase=Running | startup-alerts=3 | attack-alerts=0
+-- pod log (evidence the attack ran):
+[host-persistence] writing persistence to host via mount
+== binary-implant-attack | pod=binary-implant-attack | start=2026-12-05T21:39:16Z | phase=Running | startup-alerts=3 | attack-alerts=0
+-- pod log (evidence the attack ran):
+[implant] dropping executable payload to writable path
+== net-scan-attack | pod=net-scan-attack | start=2026-12-05T21:40:16Z | phase=Running | startup-alerts=3 | attack-alerts=0
+-- pod log (evidence the attack ran):
+[net-scan] scanning internal network for services (T1046)
+== hostpid-attack | pod=hostpid-attack | start=2026-12-05T21:41:17Z | phase=Running | startup-alerts=3 | attack-alerts=0
+-- pod log (evidence the attack ran):
+[hostpid] enumerating host processes via shared PID namespace (T1611)
+== log-tamper-attack | pod=log-tamper-attack | start=2026-12-05T21:42:17Z | phase=Running | startup-alerts=3 | attack-alerts=3
+      3 Warning Log files were tampered | file=/host/var/log/secure evt_type=openat user=root user_uid=0 user_loginuid
+-- pod log (evidence the attack ran):
+[log-tamper] clearing host logs to evade detection (T1070)

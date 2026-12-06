@@ -1,0 +1,29 @@
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+networking:
+  disableDefaultCNI: true
+  podSubnet: "192.168.0.0/16"
+nodes:
+- role: control-plane
+  image: kindest/node:v1.34.0
+  kubeadmConfigPatches:
+  - |
+    kind: ClusterConfiguration
+    apiServer:
+      extraArgs:
+        audit-policy-file: /etc/kubernetes/audit/audit-policy.yaml
+        audit-webhook-config-file: /etc/kubernetes/audit/webhook-config.yaml
+        audit-webhook-batch-max-wait: 5s
+      extraVolumes:
+      - name: audit
+        hostPath: /etc/kubernetes/audit
+        mountPath: /etc/kubernetes/audit
+        readOnly: true
+        pathType: DirectoryOrCreate
+  extraMounts:
+  - hostPath: /home/ubuntu/kind/audit
+    containerPath: /etc/kubernetes/audit
+- role: worker
+  image: kindest/node:v1.34.0
+- role: worker
+  image: kindest/node:v1.34.0

@@ -1,0 +1,40 @@
+== hostpath-escape-barepod | pod=hostpath-escape-barepod | start=2026-12-05T22:25:48Z | phase=Running | startup-alerts=3 | attack-alerts=6
+      3 Critical [CUSTOM] Sensitive host file read via hostPath mount (file=/host/etc/shadow proc=cat cmdline=cat /hos
+      3 Critical [CUSTOM] Sensitive host file read via hostPath mount (file=/host/etc/passwd proc=cat cmdline=cat /hos
+-- pod log (evidence the attack ran):
+== reverse-shell-attack | pod=reverse-shell-attack | start=2026-12-05T22:26:49Z | phase=Running | startup-alerts=6 | attack-alerts=0
+-- pod log (evidence the attack ran):
+[reverse-shell] spawning shell + outbound connect loop
+== env-exfil-attack | pod=env-exfil-attack | start=2026-12-05T22:27:50Z | phase=Running | startup-alerts=3 | attack-alerts=6
+      3 Critical [CUSTOM] Secret theft via process environment read (file=/proc/self/environ proc=cat cmdline=cat /pro
+      3 Critical [CUSTOM] Secret theft via process environment read (file=/proc/1/environ proc=cat cmdline=cat /proc/1
+-- pod log (evidence the attack ran):
+[env-exfil] stealing secrets from environment (MITRE T1552.006)
+== host-persist-attack | pod=host-persist-attack | start=2026-12-05T22:28:51Z | phase=Running | startup-alerts=3 | attack-alerts=9
+      3 Critical [CUSTOM] Host persistence write via mount (file=/host/root/.ssh/authorized_keys proc=sh cmdline=sh -c
+      3 Critical [CUSTOM] Host persistence write via mount (file=/host/etc/cron.d/backdoor proc=sh cmdline=sh -c echo 
+      3 Critical [CUSTOM] Host persistence write via mount (file=/host/etc/.backdoor proc=sh cmdline=sh -c echo \"[hos
+-- pod log (evidence the attack ran):
+[host-persistence] writing persistence to host via mount
+== binary-implant-attack | pod=binary-implant-attack | start=2026-12-05T22:29:52Z | phase=Running | startup-alerts=3 | attack-alerts=6
+      3 Critical [CUSTOM] Executable payload dropped to writable path (file=/tmp/update-agent proc=cp cmdline=cp /bin/
+      3 Critical [CUSTOM] Executable payload dropped to writable path (file=/dev/shm/systemd-worker proc=cp cmdline=cp
+-- pod log (evidence the attack ran):
+[implant] dropping executable payload to writable path
+== net-scan-attack | pod=net-scan-attack | start=2026-12-05T22:30:52Z | phase=Running | startup-alerts=3 | attack-alerts=25
+      1 Critical [CUSTOM] Reverse shell / outbound connection by shell tool (proc=nc cmdline=nc -z -w 1 172.20.0.10 80
+      1 Critical [CUSTOM] Reverse shell / outbound connection by shell tool (proc=nc cmdline=nc -z -w 1 172.20.0.10 64
+      1 Critical [CUSTOM] Reverse shell / outbound connection by shell tool (proc=nc cmdline=nc -z -w 1 172.20.0.10 44
+      1 Critical [CUSTOM] Reverse shell / outbound connection by shell tool (proc=nc cmdline=nc -z -w 1 172.20.0.10 23
+      1 Critical [CUSTOM] Reverse shell / outbound connection by shell tool (proc=nc cmdline=nc -z -w 1 172.20.0.10 10
+      1 Critical [CUSTOM] Reverse shell / outbound connection by shell tool (proc=nc cmdline=nc -z -w 1 172.20.0.1 80 
+-- pod log (evidence the attack ran):
+[net-scan] scanning internal network for services (T1046)
+== hostpid-attack | pod=hostpid-attack | start=2026-12-05T22:31:53Z | phase=Running | startup-alerts=3 | attack-alerts=3
+      3 Critical [CUSTOM] Secret theft via process environment read (file=/proc/1/environ proc=cat cmdline=cat /proc/1
+-- pod log (evidence the attack ran):
+[hostpid] enumerating host processes via shared PID namespace (T1611)
+== log-tamper-attack | pod=log-tamper-attack | start=2026-12-05T22:32:54Z | phase=Running | startup-alerts=3 | attack-alerts=3
+      3 Warning Log files were tampered | file=/host/var/log/secure evt_type=openat user=root user_uid=0 user_loginuid
+-- pod log (evidence the attack ran):
+[log-tamper] clearing host logs to evade detection (T1070)
